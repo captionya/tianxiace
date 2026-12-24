@@ -11,24 +11,36 @@ permissions:
 jobs:
   sync:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
+      - name: Probe
+        run: |
+          date -u > .sync-probe.txt
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add .sync-probe.txt
+          git commit -m "ci: sync probe (runner reached)" || true
+          git push origin HEAD:main || true
       - name: Download snapshot
         run: |
-          curl -fsSL --retry 3 -o /tmp/snap.zip "https://aka.doubaocdn.com/s/Ln9q2HlriZ"
-          ls -l /tmp/snap.zip
+          ok=0
+          for u in "https://aka.doubaocdn.com/s/H7Vj2Bh3WF" "https://temp.sh/iBozk/snap2.zip"; do
+            rm -f /tmp/snap.zip
+            code=$(curl -L -sS --retry 2 -m 60 -o /tmp/snap.zip -w "%{http_code}" "$u" || true)
+            sz=$(stat -c%s /tmp/snap.zip 2>/dev/null || echo 0)
+            echo "$u -> $code size=$sz"
+            if [ "$code" = "200" ] && [ "$sz" -gt 100000 ]; then ok=1; break; fi
+          done
+          test "$ok" = "1"
           unzip -q -o /tmp/snap.zip -d /tmp/snap
           ls /tmp/snap
       - name: Overlay files
         run: |
           cp -a /tmp/snap/. .
-          rm -f .github/workflows/sync.yml
+          rm -f .github/workflows/sync.yml .sync-probe.txt
       - name: Commit and push
         run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A
-          git commit -m "v1.1.6：T4（战斗 R6 / 五反应 R3 / 归罪 R7 / 情报与忠诚显示 R8）+ T3 口径修订（不操作必败、攻击令不过期）+ 可玩 Demo"
+          git commit -m "v1.1.6：T4（战斗 R6 / 五反应 R3 / 归罪 R7 / 情报与忠诚显示 R8）+ T3 口径修订（不操作必败、攻击令不过期）+ 可玩 Demo" || true
           git push origin HEAD:main
