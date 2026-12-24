@@ -62,9 +62,11 @@ export const rules = {
     remonstrateAdjudication: {
       npc: {
         baseAdoptPercent: 30,
-        judgementWeight: 0.8,   // 每高出 50 一点，采纳率 +0.8
+        // 采纳率(%) = clamp(base + judgementWeight×(judgement−centre) + prideWeight×(pride−centre), min, max)
+        // 读的是【发令人】的 judgement 与 pride（不是主将）。实算：曹操 48.8%，袁绍 10.4%。
+        judgementWeight: 0.8,   // 每比中心高 1 点，采纳率 +0.8 个百分点
         judgementCenter: 50,
-        prideWeight: -0.6,      // 每高出 50 一点，采纳率 −0.6
+        prideWeight: -0.6,      // 每比中心高 1 点，采纳率 −0.6 个百分点
         prideCenter: 50,
         minPercent: 5,
         maxPercent: 90,
@@ -76,7 +78,7 @@ export const rules = {
   /* ---------- R4 规则 AI（权重 + 种子随机抽取） ----------
    * 只对「当前可选」的反应计算权重；权重 = max(floor, base + Σ coef × 变量)。
    * 变量：dissent(0–100)、loyaltyBelow60 = max(0, 60 − loyalty)、
-   *       prideAbove60 = max(0, pride − 60)、loyaltyBelow30 = max(0, 30 − loyalty)、
+   *       prideAbove60 = max(0, 60 − pride)、loyaltyBelow30 = max(0, 30 − loyalty)、
    *       triggerCount = 本旬该军团触发事件数。
    */
   r4: {

@@ -181,3 +181,6 @@ if (fail.length) {
   process.exit(1);
 }
 console.log('\n全部通过：C2 静态扫描 0 违规；配置与开局状态校验通过；同种子确定性通过。');
+
+/* ---------- 5) 串跑 T2 自检（事件日志 / 流水线 / 存档 / 进谏裁决）：CI 的 check 任务因此无需改动 ---------- */
+await import(pathToFileURL(join(ROOT, 'tools', 'check_t2.mjs')).href);
