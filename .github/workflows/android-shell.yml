@@ -97,7 +97,8 @@ jobs:
           CODE=$(node -p "const [a,b,c]=require('./app/package.json').version.split('.').map(Number); a*10000+b*100+c")
           sed -i "s/versionCode 1\b/versionCode ${CODE}/" app/android/app/build.gradle
           sed -i "s/versionName \"1.0\"/versionName \"${VERSION}\"/" app/android/app/build.gradle
-          grep -n "versionCode\|versionName" app/android/app/build.gradle
+          sed -i "s/minifyEnabled true/minifyEnabled false/" app/android/app/build.gradle
+          grep -n "versionCode\|versionName\|minifyEnabled" app/android/app/build.gradle
           printf '\norg.gradle.jvmargs=-Xmx3g -Dfile.encoding=UTF-8\n' >> app/android/gradle.properties
           echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
           echo "code=${CODE}" >> "$GITHUB_OUTPUT"
