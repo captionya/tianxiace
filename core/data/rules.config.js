@@ -78,7 +78,7 @@ export const rules = {
   /* ---------- R4 规则 AI（权重 + 种子随机抽取） ----------
    * 只对「当前可选」的反应计算权重；权重 = max(floor, base + Σ coef × 变量)。
    * 变量：dissent(0–100)、loyaltyBelow60 = max(0, 60 − loyalty)、
-   *       prideAbove60 = max(0, 60 − pride)、loyaltyBelow30 = max(0, 30 − loyalty)、
+   *       prideAbove60 = max(0, pride − 60)、loyaltyBelow30 = max(0, 30 − loyalty)、
    *       triggerCount = 本旬该军团触发事件数。
    */
   r4: {
