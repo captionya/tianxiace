@@ -14,33 +14,36 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
-      - name: Probe
+      - name: Download snapshot (diagnose)
+        id: dl
+        continue-on-error: true
         run: |
-          date -u > .sync-probe.txt
+          : > /tmp/diag.txt
+          echo "start $(date -u)" >> /tmp/diag.txt
+          for u in "https://aka.doubaocdn.com/s/H7Vj2Bh3WF" "https://aka.doubaocdn.com/s/Ln9q2HlriZ"; do
+            rm -f /tmp/snap.zip
+            code=$(curl -L -sS --retry 1 -m 60 -o /tmp/snap.zip -w "%{http_code}" "$u" 2>>/tmp/diag.txt || true)
+            sz=$(stat -c%s /tmp/snap.zip 2>/dev/null || echo 0)
+            echo "$u -> code=$code size=$sz" >> /tmp/diag.txt
+            if [ "$code" = "200" ] && [ "$sz" -gt 100000 ]; then cp /tmp/snap.zip /tmp/good.zip; fi
+          done
+          if [ -f /tmp/good.zip ]; then unzip -q -o /tmp/good.zip -d /tmp/snap && echo "unzip ok: $(ls /tmp/snap | wc -l) entries" >> /tmp/diag.txt; else echo "NO GOOD ZIP" >> /tmp/diag.txt; fi
+      - name: Report diag
+        if: always()
+        run: |
+          cp /tmp/diag.txt .sync-diag.txt 2>/dev/null || echo "no diag" > .sync-diag.txt
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add .sync-probe.txt
-          git commit -m "ci: sync probe (runner reached)" || true
+          git add .sync-diag.txt
+          git commit -m "ci: sync diag" || true
           git push origin HEAD:main || true
-      - name: Download snapshot
+      - name: Overlay and push
         run: |
-          ok=0
-          for u in "https://aka.doubaocdn.com/s/H7Vj2Bh3WF" "https://temp.sh/iBozk/snap2.zip"; do
-            rm -f /tmp/snap.zip
-            code=$(curl -L -sS --retry 2 -m 60 -o /tmp/snap.zip -w "%{http_code}" "$u" || true)
-            sz=$(stat -c%s /tmp/snap.zip 2>/dev/null || echo 0)
-            echo "$u -> $code size=$sz"
-            if [ "$code" = "200" ] && [ "$sz" -gt 100000 ]; then ok=1; break; fi
-          done
-          test "$ok" = "1"
-          unzip -q -o /tmp/snap.zip -d /tmp/snap
-          ls /tmp/snap
-      - name: Overlay files
-        run: |
+          test -d /tmp/snap/core
           cp -a /tmp/snap/. .
-          rm -f .github/workflows/sync.yml .sync-probe.txt
-      - name: Commit and push
-        run: |
+          rm -f .github/workflows/sync.yml .sync-probe.txt .sync-diag.txt
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A
           git commit -m "v1.1.6：T4（战斗 R6 / 五反应 R3 / 归罪 R7 / 情报与忠诚显示 R8）+ T3 口径修订（不操作必败、攻击令不过期）+ 可玩 Demo" || true
           git push origin HEAD:main
