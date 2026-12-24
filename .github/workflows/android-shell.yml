@@ -140,7 +140,7 @@ jobs:
             echo "- 包名：\`com.captionya.tianxiace\`（固定）"
             echo "- versionCode：\`${{ steps.version.outputs.code }}\`　versionName：\`${{ steps.version.outputs.version }}\`"
             echo "- 签名：${{ steps.build.outputs.signed }}"
-            echo "- 校验：\`$(cat dist/tianxiace-guandu-shell.apk.sha256)\\`"
+            echo "- 校验（sha256）：$(cat dist/tianxiace-guandu-shell.apk.sha256)"
             echo ""
             echo "### 这一版只是「空壳」，用来真机验证四件事（工单三 #15）"
             echo "1. 转屏不重启：旋转屏幕后「本次启动时刻」「内存计数」不变；"
