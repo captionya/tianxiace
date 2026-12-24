@@ -1,0 +1,335 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light">
+<meta name="theme-color" content="#efe7d3">
+<title>三国沙盘 · 空壳验证</title>
+<style>
+  :root {
+    --paper: #efe7d3;
+    --paper-2: #f6f1e3;
+    --ink: #2b2a26;
+    --ink-soft: rgba(43, 42, 38, .62);
+    --moss: #44583b;
+    --cao: #2e5364;
+    --line: rgba(43, 42, 38, .16);
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: system-ui, -apple-system, "Segoe UI", "PingFang SC", "Noto Sans CJK SC", "Microsoft YaHei", sans-serif;
+    font-weight: 400;
+    font-size: 15px;
+    line-height: 1.5;
+    -webkit-text-size-adjust: 100%;
+    -webkit-tap-highlight-color: transparent;
+    overscroll-behavior: none;
+  }
+  body {
+    min-height: 100vh;
+    min-height: 100dvh;
+    padding: calc(12px + env(safe-area-inset-top)) calc(14px + env(safe-area-inset-right)) calc(16px + env(safe-area-inset-bottom)) calc(14px + env(safe-area-inset-left));
+  }
+  header {
+    display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap;
+    padding-bottom: 10px; margin-bottom: 12px;
+    border-bottom: 1px solid var(--line);
+  }
+  header h1 { margin: 0; font-size: 19px; font-weight: 500; letter-spacing: .04em; }
+  header .tag {
+    font-size: 12px; color: var(--moss); border: 1px solid var(--moss);
+    border-radius: 999px; padding: 1px 9px; letter-spacing: .06em; white-space: nowrap;
+  }
+  header .spacer { flex: 1 1 auto; }
+  header .dir {
+    font-size: 12px; color: var(--ink-soft); white-space: nowrap;
+  }
+  main { display: grid; grid-template-columns: 1fr; gap: 10px; }
+  @media (orientation: landscape) {
+    body { padding-top: calc(8px + env(safe-area-inset-top)); padding-bottom: calc(10px + env(safe-area-inset-bottom)); }
+    header { padding-bottom: 6px; margin-bottom: 8px; }
+    main { grid-template-columns: 1fr 1fr; gap: 8px 10px; align-items: start; }
+    .card { padding: 10px 12px; }
+  }
+  .card {
+    background: var(--paper-2);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 12px 14px;
+    min-width: 0;
+  }
+  .card h2 {
+    margin: 0 0 8px; font-size: 12px; font-weight: 500; letter-spacing: .1em;
+    color: var(--moss);
+  }
+  .row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .row + .row { margin-top: 8px; }
+  .num { font-variant-numeric: tabular-nums; font-weight: 500; }
+  .big { font-size: 28px; line-height: 1.1; letter-spacing: .01em; }
+  .label { font-size: 12px; color: var(--ink-soft); }
+  .fill { flex: 1 1 auto; }
+  button {
+    min-height: 44px; min-width: 44px; padding: 0 16px;
+    border: 1px solid var(--ink); border-radius: 8px;
+    background: transparent; color: var(--ink);
+    font: inherit; font-size: 15px; font-weight: 500; letter-spacing: .04em;
+    cursor: pointer; touch-action: manipulation;
+  }
+  button:active { background: var(--ink); color: var(--paper); }
+  button.primary { border-color: var(--cao); color: var(--cao); }
+  button.primary:active { background: var(--cao); color: var(--paper-2); }
+  .hint { margin: 8px 0 0; font-size: 12px; color: var(--ink-soft); line-height: 1.55; }
+  .kv { display: grid; grid-template-columns: auto 1fr; gap: 2px 12px; font-size: 13px; }
+  .kv dt { color: var(--ink-soft); white-space: nowrap; }
+  .kv dd { margin: 0; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+  ol.log { list-style: none; margin: 8px 0 0; padding: 0; font-size: 12px; color: var(--ink-soft); }
+  ol.log li { padding: 2px 0; border-top: 1px dashed var(--line); font-variant-numeric: tabular-nums; }
+  ol.log li:empty { display: none; }
+  .insets { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; text-align: center; }
+  .insets div { border: 1px solid var(--line); border-radius: 8px; padding: 6px 2px; }
+  .insets b { display: block; font-weight: 500; font-size: 17px; font-variant-numeric: tabular-nums; }
+  .insets span { font-size: 11px; color: var(--ink-soft); }
+  footer { margin-top: 12px; font-size: 12px; color: var(--ink-soft); line-height: 1.6; }
+  footer b { font-weight: 500; color: var(--moss); }
+  /* 安全区探针：只用于读取 env() 计算值，不参与布局 */
+  .probes { position: fixed; top: 0; left: 0; width: 0; height: 0; overflow: hidden; visibility: hidden; pointer-events: none; }
+  .probes i { display: block; width: 0; height: 0; }
+  #pTop { padding-top: env(safe-area-inset-top); }
+  #pRight { padding-right: env(safe-area-inset-right); }
+  #pBottom { padding-bottom: env(safe-area-inset-bottom); }
+  #pLeft { padding-left: env(safe-area-inset-left); }
+  .hidden { display: none; }
+</style>
+</head>
+<body>
+<div class="probes" aria-hidden="true"><i id="pTop"></i><i id="pRight"></i><i id="pBottom"></i><i id="pLeft"></i></div>
+
+<header>
+  <h1>三国沙盘 · 官渡切片</h1>
+  <span class="tag">空壳验证 v1.1.4</span>
+  <span class="spacer"></span>
+  <span class="dir" id="hdrDir">方向：—</span>
+</header>
+
+<main>
+  <section class="card" id="cardBoot">
+    <h2>一 · 本次启动与内存状态</h2>
+    <div class="row">
+      <div>
+        <div class="label">本次启动时刻</div>
+        <div class="num big" id="bootTime">—</div>
+      </div>
+      <div>
+        <div class="label">已运行</div>
+        <div class="num big" id="uptime">00:00</div>
+      </div>
+    </div>
+    <div class="row" style="margin-top:10px">
+      <span class="label">内存计数</span>
+      <span class="num big" id="memCount">0</span>
+      <span class="fill"></span>
+      <button id="btnMem" type="button">内存 +1</button>
+    </div>
+    <p class="hint">转屏后「本次启动时刻」与「内存计数」都不变，说明页面没有被重建、状态全部保留。</p>
+  </section>
+
+  <section class="card" id="cardLocal">
+    <h2>二 · 本地存档（localStorage）</h2>
+    <div class="row">
+      <span class="label">存档计数</span>
+      <span class="num big" id="localCount">0</span>
+      <span class="fill"></span>
+      <button id="btnLocal" type="button">存档 +1</button>
+    </div>
+    <div class="row">
+      <button id="btnReload" type="button">重开验证页</button>
+      <span class="label" id="localHint">写入后杀掉 App 再打开，数值应仍在。</span>
+    </div>
+  </section>
+
+  <section class="card" id="cardOrient">
+    <h2>三 · 屏幕与方向</h2>
+    <dl class="kv">
+      <dt>当前方向</dt><dd id="orientNow">—</dd>
+      <dt>视口</dt><dd id="viewport">—</dd>
+      <dt>系统方向</dt><dd id="screenOrient">—</dd>
+    </dl>
+    <ol class="log" id="orientLog"></ol>
+    <p class="hint">把手机横过来再竖回去：下面每条记录都会带上「当时的内存计数」，若计数一路连续递增，即为切换不重启。</p>
+  </section>
+
+  <section class="card" id="cardSafe">
+    <h2>四 · 安全区（刘海 / 状态栏 / 手势条）</h2>
+    <div class="insets">
+      <div><b id="inTop">0</b><span>上</span></div>
+      <div><b id="inRight">0</b><span>右</span></div>
+      <div><b id="inBottom">0</b><span>下</span></div>
+      <div><b id="inLeft">0</b><span>左</span></div>
+    </div>
+    <p class="hint">单位 px，来自 CSS env(safe-area-inset-*)。本页正文已按四向留白，标题若不被刘海或状态栏遮挡即为通过。</p>
+  </section>
+
+  <section class="card" id="cardBack">
+    <h2>五 · 返回键</h2>
+    <div class="row">
+      <span class="label">已捕获</span>
+      <span class="num big" id="backCount">0</span>
+      <span class="label">次</span>
+      <span class="fill"></span>
+      <span class="label" id="backLast">最近：—</span>
+    </div>
+    <p class="hint" id="backHint">正在检测运行环境…</p>
+  </section>
+
+  <section class="card" id="cardEnv">
+    <h2>六 · 运行环境</h2>
+    <dl class="kv">
+      <dt>平台</dt><dd id="envPlatform">—</dd>
+      <dt>应用标识</dt><dd id="envAppId">—</dd>
+      <dt>版本</dt><dd id="envVersion">—</dd>
+      <dt>外链资源</dt><dd id="envExt">—</dd>
+    </dl>
+    <p class="hint">字体只用系统字体，本页不引用任何外部图片、脚本或在线字体。</p>
+  </section>
+</main>
+
+<footer>
+  <b>四项验证：</b>① 转屏不重启：旋转后「启动时刻」「内存计数」不变；② 存档持久：存档 +1 → 杀进程重开 → 数值仍在；③ 返回键：按一次只让「已捕获」+1，不退出；④ 安全区：上方数值大于 0 且标题不被遮挡。
+</footer>
+
+<script>
+(function () {
+  'use strict';
+  var $ = function (id) { return document.getElementById(id); };
+  var pad2 = function (n) { return (n < 10 ? '0' : '') + n; };
+  var hhmmss = function (ms) { var d = new Date(ms); return pad2(d.getHours()) + ':' + pad2(d.getMinutes()) + ':' + pad2(d.getSeconds()); };
+
+  /* ---------- 一、启动与内存 ---------- */
+  var BOOT_MS = Date.now();
+  $('bootTime').textContent = hhmmss(BOOT_MS);
+  var memCount = 0;
+  function renderMem() { $('memCount').textContent = String(memCount); }
+  $('btnMem').addEventListener('click', function () { memCount += 1; renderMem(); });
+  renderMem();
+  function tick() {
+    var s = Math.max(0, Math.floor((Date.now() - BOOT_MS) / 1000));
+    $('uptime').textContent = pad2(Math.floor(s / 60)) + ':' + pad2(s % 60);
+  }
+  tick(); setInterval(tick, 1000);
+
+  /* ---------- 二、本地存档 ---------- */
+  var KEY = 'tianxiace.shell.probe.v1';
+  var localCount = 0;
+  try { localCount = parseInt(window.localStorage.getItem(KEY) || '0', 10) || 0; } catch (e) { $('localHint').textContent = 'localStorage 不可用：' + e.message; }
+  function renderLocal() { $('localCount').textContent = String(localCount); }
+  $('btnLocal').addEventListener('click', function () {
+    localCount += 1;
+    try { window.localStorage.setItem(KEY, String(localCount)); } catch (e) { $('localHint').textContent = '写入失败：' + e.message; }
+    renderLocal();
+  });
+  $('btnReload').addEventListener('click', function () { window.location.reload(); });
+  renderLocal();
+
+  /* ---------- 三、屏幕与方向 ---------- */
+  var orientLog = [];
+  function orientText() { return window.innerWidth > window.innerHeight ? '横屏' : '竖屏'; }
+  function renderOrient(reason) {
+    var t = orientText();
+    $('hdrDir').textContent = '方向：' + t;
+    $('orientNow').textContent = t + (reason ? '（' + reason + '）' : '');
+    $('viewport').textContent = window.innerWidth + ' × ' + window.innerHeight + ' @' + (window.devicePixelRatio || 1) + 'x';
+    var so = (window.screen && window.screen.orientation && window.screen.orientation.type) || '（未知）';
+    $('screenOrient').textContent = so;
+    var items = orientLog.slice(-6).reverse();
+    var ol = $('orientLog');
+    ol.innerHTML = '';
+    for (var i = 0; i < items.length; i++) { var li = document.createElement('li'); li.textContent = items[i]; ol.appendChild(li); }
+  }
+  function logOrient(reason) {
+    if (reason !== '初始') {
+      orientLog.push(hhmmss(Date.now()) + ' ' + reason + ' → ' + orientText() + ' ' + window.innerWidth + '×' + window.innerHeight + '（此时内存计数 ' + memCount + '）');
+    }
+    renderOrient(reason);
+    setTimeout(readInsets, 250);
+  }
+  var rTimer = null;
+  function onViewportChange(reason) {
+    if (rTimer) clearTimeout(rTimer);
+    rTimer = setTimeout(function () { logOrient(reason); }, 120);
+  }
+  window.addEventListener('resize', function () { onViewportChange(window.innerWidth > window.innerHeight ? '变为横屏' : '变为竖屏'); });
+  window.addEventListener('orientationchange', function () { onViewportChange('方向事件'); });
+  if (window.screen && window.screen.orientation && window.screen.orientation.addEventListener) {
+    window.screen.orientation.addEventListener('change', function () { onViewportChange('系统方向变化'); });
+  }
+
+  /* ---------- 四、安全区 ---------- */
+  function px(id, prop) { var v = parseFloat(window.getComputedStyle($(id))[prop]) || 0; return Math.round(v * 10) / 10; }
+  function readInsets() {
+    $('inTop').textContent = String(px('pTop', 'paddingTop'));
+    $('inRight').textContent = String(px('pRight', 'paddingRight'));
+    $('inBottom').textContent = String(px('pBottom', 'paddingBottom'));
+    $('inLeft').textContent = String(px('pLeft', 'paddingLeft'));
+  }
+  readInsets();
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) { readInsets(); tick(); } });
+
+  /* ---------- 五、返回键 ---------- */
+  var backCount = 0;
+  function renderBack(last) {
+    $('backCount').textContent = String(backCount);
+    if (last) $('backLast').textContent = '最近：' + last;
+  }
+  var Cap = window.Capacitor;
+  var AppPlugin = Cap && Cap.Plugins && Cap.Plugins.App;
+  if (AppPlugin && typeof AppPlugin.addListener === 'function') {
+    try {
+      AppPlugin.addListener('backButton', function () {
+        backCount += 1;
+        renderBack(hhmmss(Date.now()));
+      });
+      $('backHint').textContent = '已接管返回键：每按一次这里 +1，页面不会退出（说明返回键已交给游戏逻辑）。';
+    } catch (e) { $('backHint').textContent = '返回键监听注册失败：' + e.message; }
+  } else {
+    $('backHint').textContent = '当前是普通浏览器环境，没有原生返回键；装成 APK 后此处会显示「已接管返回键」。';
+    $('backCount').textContent = '—';
+  }
+
+  /* ---------- 六、运行环境 ---------- */
+  var isNative = !!(Cap && typeof Cap.isNativePlatform === 'function' && Cap.isNativePlatform());
+  var plat = (Cap && typeof Cap.getPlatform === 'function' && Cap.getPlatform()) || 'web';
+  $('envPlatform').textContent = plat + (isNative ? '（原生壳）' : '（浏览器）');
+  $('envAppId').textContent = 'com.captionya.tianxiace';
+  $('envVersion').textContent = '1.1.4';
+  if (AppPlugin && typeof AppPlugin.getInfo === 'function') {
+    try {
+      AppPlugin.getInfo().then(function (info) {
+        $('envAppId').textContent = info.id || 'com.captionya.tianxiace';
+        $('envVersion').textContent = (info.version || '1.1.4') + '（build ' + (info.build || '—') + '）';
+      }).catch(function () {});
+    } catch (e) { /* ignore */ }
+  }
+  function countExt() {
+    try {
+      var res = window.performance.getEntriesByType('resource') || [];
+      var origin = window.location.origin;
+      var n = 0;
+      for (var i = 0; i < res.length; i++) {
+        var u = res[i].name || '';
+        if (u.indexOf(origin) !== 0 && u.indexOf('data:') !== 0) n++;
+      }
+      $('envExt').textContent = n === 0 ? '0（无外链）' : n + ' 个（不应出现）';
+    } catch (e) { $('envExt').textContent = '0（无外链）'; }
+  }
+  countExt();
+  window.addEventListener('load', function () { setTimeout(countExt, 300); });
+
+  logOrient('初始');
+})();
+</script>
+</body>
+</html>
