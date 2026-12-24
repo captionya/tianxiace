@@ -1,0 +1,11 @@
+{
+  "appId": "com.captionya.tianxiace",
+  "appName": "三国沙盘",
+  "webDir": "www",
+  "backgroundColor": "#efe7d3",
+  "android": {
+    "allowMixedContent": false,
+    "captureInput": true,
+    "webContentsDebuggingEnabled": true
+  }
+}
