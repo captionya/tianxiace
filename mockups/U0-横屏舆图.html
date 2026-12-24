@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>U0 样张 · 横屏 · 舆图（假数据）</title>
+<style>
+  :root{
+    --silk:#e9e0c9; --silk-hi:#f0e9d8; --silk-lo:#d6c8a8;
+    --card:#f4eedc;
+    --ink:#26221c; --ink-2:#54483a; --ink-3:#80725c;
+    --rule:rgba(74,62,46,.20); --rule-2:rgba(74,62,46,.34);
+    --cao:#2e5364; --cao-ink:#1d3744; --cao-soft:#d6e1e3;
+    --yuan:#9a3b2a; --yuan-ink:#6f281c; --yuan-soft:#efd9cd;
+    --moss:#44583b;
+    --serif:"Songti SC","Noto Serif CJK SC","Noto Serif SC","SimSun",ui-serif,serif;
+    --kai:"Kaiti SC","AR PL KaitiM GB","AR PL UKai CN","Noto Serif CJK SC",serif;
+    --sans:-apple-system,"PingFang SC","Noto Sans CJK SC","Noto Sans SC","Microsoft YaHei",system-ui,sans-serif;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-font-smoothing:antialiased}
+  html,body{width:844px;height:390px;overflow:hidden;background:#c9bc9f}
+  body{font-family:var(--sans);color:var(--ink)}
+  .screen{
+    position:relative;width:844px;height:390px;overflow:hidden;
+    background:radial-gradient(120% 95% at 30% 20%, var(--silk-hi) 0%, var(--silk) 46%, var(--silk-lo) 100%);
+  }
+  .grain{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;opacity:.5;mix-blend-mode:multiply;z-index:3}
+  svg.map{position:absolute;inset:0;width:844px;height:390px;display:block}
+
+  /* ---------- SVG 文本与图元 ---------- */
+  .nlabel{font-family:var(--serif);font-size:14px;font-weight:600;fill:#26221c;letter-spacing:.06em;
+    paint-order:stroke;stroke:#ece3cd;stroke-width:3.6px;stroke-linejoin:round;text-anchor:middle}
+  .nlabel.sm{font-size:13px}
+  .flagch{font-family:var(--kai);font-size:13.5px;font-weight:600;fill:#f7f1e0;text-anchor:middle}
+  .stale .flagch{fill:#6f6350}
+  .troop-bg{fill:#f6f0de;stroke:rgba(38,34,28,.38);stroke-width:.9}
+  .troop{font-family:var(--serif);font-size:10.5px;font-weight:600;fill:#26221c;text-anchor:middle;letter-spacing:.02em}
+  .stale .troop-bg{fill:rgba(238,231,214,.7);stroke:#80725c;stroke-dasharray:2.5 2}
+  .stale .troop{fill:#6f6350;font-weight:500}
+  .road{fill:none;stroke:#3d3529;stroke-width:1.5;stroke-linecap:round;opacity:.58}
+  .flow{fill:none;stroke-width:2.4;stroke-linecap:round;stroke-dasharray:1 8}
+  .river{fill:none;stroke-linecap:round}
+  .rtag{font-family:var(--sans);font-size:9.5px;letter-spacing:.08em}
+  .pill-text{font-family:var(--sans);font-size:11px;font-weight:500;fill:#f4eedd;text-anchor:middle;letter-spacing:.04em}
+  .intel-text{font-family:var(--sans);font-size:10.5px;font-weight:500;fill:#234351;letter-spacing:.02em}
+  .stale-text{font-family:var(--sans);font-size:10.5px;fill:#6f6350;letter-spacing:.02em;text-anchor:middle}
+  .benzhu{font-family:var(--sans);font-size:9px;fill:#54483a;text-anchor:middle;letter-spacing:.1em;paint-order:stroke;stroke:#ece3cd;stroke-width:2.4px}
+  .legend-t{font-family:var(--sans);font-size:9.5px;fill:#54483a;letter-spacing:.02em}
+  .legend-h{font-family:var(--serif);font-size:11px;font-weight:600;fill:#26221c;letter-spacing:.14em}
+
+  /* ---------- 顶栏（只压在地图一侧，不压抽屉） ---------- */
+  .topbar{
+    position:absolute;left:0;top:0;width:562px;height:52px;z-index:5;
+    display:flex;align-items:center;gap:10px;padding:0 12px;
+    background:linear-gradient(180deg, rgba(239,232,214,.97) 0%, rgba(239,232,214,.88) 62%, rgba(239,232,214,0) 100%);
+  }
+  .tb-date{font-family:var(--serif);font-size:16px;font-weight:600;letter-spacing:.06em;white-space:nowrap}
+  .tb-date small{font-size:12.5px;font-weight:500;color:var(--ink-2);margin-right:5px;letter-spacing:.08em}
+  .tb-chip{display:inline-flex;align-items:center;gap:5px;height:26px;padding:0 9px;border-radius:13px;font-size:11.5px;color:var(--ink-2);
+    background:rgba(246,241,226,.72);border:1px solid var(--rule);white-space:nowrap}
+  .tb-chip b{font-family:var(--serif);font-size:13.5px;font-weight:600;color:var(--ink)}
+  .tb-chip.unread b{color:var(--moss)}
+  .tb-dot{width:6px;height:6px;border-radius:50%;background:var(--moss);box-shadow:0 0 0 3px rgba(68,88,59,.16)}
+  .btn-end{margin-left:auto;height:44px;min-width:44px;padding:0 16px 0 18px;border-radius:11px;border:1px solid #2f3d29;
+    background:linear-gradient(180deg,#4b6142,var(--moss));color:#f5efdc;font-family:var(--serif);font-size:15px;font-weight:600;letter-spacing:.14em;
+    display:inline-flex;align-items:center;gap:8px;box-shadow:0 2px 0 #2e3d28,0 5px 12px rgba(46,61,40,.22);white-space:nowrap}
+  .btn-end i{font-style:normal;font-family:var(--sans);font-size:16px;opacity:.75;letter-spacing:0}
+
+  /* ---------- 右侧抽屉（约占 1/3） ---------- */
+  .drawer{
+    position:absolute;right:0;top:0;width:282px;height:390px;z-index:6;
+    padding:11px 15px 10px 16px;display:flex;flex-direction:column;
+    background:linear-gradient(180deg,#f3ecda 0%,#ece3cc 100%);
+    border-left:1px solid rgba(60,48,30,.38);
+    box-shadow:-10px 0 26px rgba(40,30,16,.16), inset 1px 0 0 rgba(255,252,240,.55);
+  }
+  .d-head{display:flex;align-items:center;justify-content:space-between}
+  .d-cap{font-size:10.5px;letter-spacing:.28em;color:var(--ink-3);line-height:1}
+  .d-title{font-family:var(--serif);font-size:20px;font-weight:600;letter-spacing:.06em;line-height:1.15;margin-top:2px}
+  .steps{display:flex;align-items:center;gap:3px}
+  .steps span{width:20px;height:20px;border-radius:50%;display:grid;place-items:center;font-size:11px;font-weight:600;
+    border:1px solid var(--rule-2);color:var(--ink-3);background:rgba(255,252,240,.5)}
+  .steps span.done{background:var(--cao);border-color:var(--cao-ink);color:#f4eedd}
+  .steps span.cur{background:#f4eedd;border-color:var(--cao);color:var(--cao);box-shadow:0 0 0 3px rgba(46,83,100,.14)}
+  .steps i{width:10px;height:1px;background:var(--rule-2)}
+  .step-txt{font-size:11px;color:var(--ink-3);margin-top:5px;letter-spacing:.02em}
+  .step-txt b{color:var(--cao);font-weight:500}
+
+  .unit{display:flex;align-items:center;gap:10px;margin-top:8px;padding:6px 9px;border-radius:9px;
+    background:rgba(244,238,220,.85);border:1px solid var(--rule)}
+  .unit-name{font-family:var(--serif);font-size:14.5px;font-weight:600;letter-spacing:.04em;display:flex;align-items:baseline;gap:6px}
+  .tag-own{font-family:var(--sans);font-size:10px;font-weight:500;color:var(--cao);border:1px solid rgba(46,83,100,.42);
+    padding:0 5px;border-radius:3px;letter-spacing:.12em;line-height:1.5}
+  .unit-stats{display:flex;gap:10px;font-size:11px;color:var(--ink-3);margin-top:2px}
+  .unit-stats b{font-weight:600;color:var(--ink);font-family:var(--serif);font-size:12.5px;letter-spacing:.02em}
+
+  .target{margin-top:6px;padding:6px 9px 6px;border-radius:9px;background:rgba(154,59,42,.06);border:1px solid rgba(154,59,42,.26);border-left:3px solid var(--yuan)}
+  .t-row{display:flex;align-items:baseline;gap:6px}
+  .t-cap{font-size:10.5px;letter-spacing:.2em;color:var(--ink-3)}
+  .t-name{font-family:var(--serif);font-size:16px;font-weight:600;letter-spacing:.06em}
+  .t-type{font-size:11.5px;color:var(--yuan);font-weight:500}
+  .t-sub{font-size:11px;color:var(--ink-2);margin-top:1px}
+  .t-intel{display:flex;align-items:center;gap:5px;font-size:10.5px;color:var(--cao);margin-top:2px;font-weight:500}
+  .t-intel::before{content:"";width:5px;height:5px;border-radius:50%;background:var(--cao);flex:none}
+
+  .ord-cap{font-size:10.5px;letter-spacing:.24em;color:var(--ink-3);margin:7px 0 4px}
+  .orders{display:grid;grid-template-columns:repeat(5,1fr);gap:5px}
+  .ord{height:44px;min-width:44px;border-radius:8px;border:1px solid var(--rule-2);background:rgba(248,243,229,.9);
+    font-family:var(--serif);font-size:13.5px;font-weight:600;letter-spacing:.02em;color:var(--ink-2)}
+  .ord.on{background:var(--cao);border-color:var(--cao-ink);color:#f4eedd;box-shadow:0 2px 0 var(--cao-ink)}
+
+  .estimate{display:grid;grid-template-columns:auto auto 1fr;gap:0 12px;align-items:center;margin-top:7px;padding:6px 10px;border-radius:9px;
+    background:rgba(84,72,58,.06);border:1px dashed var(--rule-2)}
+  .estimate span{display:block;font-size:10px;color:var(--ink-3);letter-spacing:.1em}
+  .estimate b{display:block;font-family:var(--serif);font-size:13.5px;font-weight:600;letter-spacing:.02em;white-space:nowrap}
+  .estimate b.ok{color:#365c3d}
+  .estimate b.ok::before{content:"✓ ";font-family:var(--sans);font-size:11px}
+
+  .confirm{height:44px;border-radius:10px;border:1px solid var(--cao-ink);margin-top:7px;width:100%;
+    background:linear-gradient(180deg,#3a6478,var(--cao));color:#f5efdc;font-family:var(--serif);font-size:15.5px;font-weight:600;letter-spacing:.2em;
+    box-shadow:0 2px 0 var(--cao-ink),0 5px 12px rgba(29,55,68,.22)}
+  .d-note{font-size:10px;color:var(--ink-3);text-align:center;margin-top:5px;letter-spacing:.04em}
+</style>
+</head>
+<body>
+<div class="screen">
+
+  <!-- ================= 舆图 SVG：底图｜道路｜节点｜军团｜情报与预览 ================= -->
+  <svg class="map" viewBox="0 0 844 390" aria-label="官渡舆图（假数据样张）">
+    <defs>
+      <linearGradient id="mt" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#3a3a34" stop-opacity=".26"/>
+        <stop offset="1" stop-color="#3a3a34" stop-opacity="0"/>
+      </linearGradient>
+      <!-- 四种节点图标：城 / 营 / 渡 / 屯 -->
+      <symbol id="ic-city" viewBox="0 0 24 24">
+        <path fill="currentColor" d="M2 21V11h2.5V7.4h3.6V11h2.2V7.4h3.4V11h2.2V7.4h3.6V11H22v10z"/>
+        <path fill="#f0e8d4" d="M9.6 21v-4.7a2.4 2.4 0 0 1 4.8 0V21z"/>
+      </symbol>
+      <symbol id="ic-camp" viewBox="0 0 24 24">
+        <path fill="currentColor" d="M12 3.4L22.6 21H1.4z"/>
+        <path fill="#f0e8d4" d="M10.1 21c.5-3.2 1.2-5 1.9-5s1.4 1.8 1.9 5z"/>
+        <path d="M12 3.4V.9" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" fill="none"/>
+      </symbol>
+      <symbol id="ic-ford" viewBox="0 0 24 24">
+        <path fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" d="M2.4 21.3q2.4-2.2 4.8 0t4.8 0 4.8 0 4.8 0"/>
+        <path fill="currentColor" d="M4.6 13.1h14.8l-2.5 4.9H7.1z"/>
+        <path d="M12 13.1V6.4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" fill="none"/>
+        <path fill="currentColor" d="M12 6.4l5.2 2-5.2 2z"/>
+      </symbol>
+      <symbol id="ic-depot" viewBox="0 0 24 24">
+        <path fill="currentColor" d="M12 2.4l10.8 8.4H1.2z"/>
+        <path fill="currentColor" d="M4.8 10.8h14.4v9.4a1.4 1.4 0 0 1-1.4 1.4H6.2a1.4 1.4 0 0 1-1.4-1.4z"/>
+        <path fill="#f0e8d4" d="M10.1 21.6V16a1.9 1.9 0 0 1 3.8 0v5.6z"/>
+        <path d="M9.4 6.7L7.6 9.4M13.4 6.1l2.2 3.3" stroke="#f0e8d4" stroke-width="1.1" stroke-linecap="round" fill="none"/>
+      </symbol>
+    </defs>
+
+    <!-- ========== 底图：山（水墨晕染）· 河流 ========== -->
+    <g class="base">
+      <path d="M-10 128 L22 92 L44 110 L70 70 L98 104 L124 84 L150 112 L176 96 L200 124 L214 112 L216 138 L-10 140 Z" fill="url(#mt)" opacity=".85"/>
+      <path d="M-10 152 L30 122 L56 136 L86 108 L118 132 L146 118 L176 140 L200 130 L216 148 L216 160 L-10 160 Z" fill="url(#mt)" opacity=".55"/>
+      <!-- 黄河 -->
+      <path class="river" d="M-10 182 C70 174 150 160 230 154 C310 148 380 152 450 146 C520 138 600 142 680 134 C740 128 800 132 854 134" stroke="#b6c3bd" stroke-width="9" opacity=".85"/>
+      <path class="river" d="M-10 182 C70 174 150 160 230 154 C310 148 380 152 450 146 C520 138 600 142 680 134 C740 128 800 132 854 134" stroke="#3e4744" stroke-width="1" opacity=".5"/>
+      <!-- 鸿沟（自黄河分出，经官渡之西向许都） -->
+      <path class="river" d="M238 153 C216 178 196 200 180 226 C164 254 154 272 148 292 C142 320 132 360 128 394" stroke="#c2cdc7" stroke-width="4.5" opacity=".9"/>
+      <path class="river" d="M238 153 C216 178 196 200 180 226 C164 254 154 272 148 292 C142 320 132 360 128 394" stroke="#3e4744" stroke-width=".8" opacity=".45"/>
+      <text x="116" y="196" class="rtag" fill="#5f6660" transform="rotate(-7 116 196)">黄 河</text>
+      <text x="168" y="214" class="rtag" fill="#5f6660" transform="rotate(-54 168 214)">鸿沟</text>
+    </g>
+
+    <!-- ========== 道路：细墨线 ========== -->
+    <g class="roads">
+      <path class="road" d="M452 84 L366 134"/>
+      <path class="road" d="M366 134 L504 154"/>
+      <path class="road" d="M366 134 L296 164"/>
+      <path class="road" d="M296 164 L342 220"/>
+      <path class="road" d="M342 220 L222 284"/>
+      <path class="road" d="M342 220 L470 244"/>
+      <path class="road" d="M470 244 L222 284"/>
+      <path class="road" d="M222 284 L190 356"/>
+    </g>
+
+    <!-- ========== 粮道：虚线流动（叠在对应道路上） ========== -->
+    <g class="supply">
+      <path class="flow" d="M342 220 L470 244" stroke="#9a3b2a" opacity=".85"/>
+      <path class="flow" d="M222 284 L190 356" stroke="#2e5364" opacity=".9"/>
+    </g>
+
+    <!-- ========== 节点（8）：城 / 营 / 渡 / 屯 ========== -->
+    <g class="nodes">
+      <!-- 邺城（袁·城） -->
+      <g transform="translate(452 84)">
+        <circle r="19" fill="rgba(244,238,221,.86)" stroke="rgba(74,62,46,.30)" stroke-width="1"/>
+        <use href="#ic-city" x="-13" y="-13" width="26" height="26" style="color:var(--yuan)"/>
+        <text y="33" class="nlabel">邺城</text>
+      </g>
+      <!-- 黎阳（袁·营） -->
+      <g transform="translate(366 134)">
+        <circle r="19" fill="rgba(244,238,221,.86)" stroke="rgba(74,62,46,.30)" stroke-width="1"/>
+        <use href="#ic-camp" x="-13" y="-13" width="26" height="26" style="color:var(--yuan)"/>
+        <text x="-26" y="5" class="nlabel" style="text-anchor:end">黎阳</text>
+      </g>
+      <!-- 白马（曹·渡） -->
+      <g transform="translate(504 154)">
+        <circle r="19" fill="rgba(244,238,221,.86)" stroke="rgba(74,62,46,.30)" stroke-width="1"/>
+        <use href="#ic-ford" x="-13" y="-13" width="26" height="26" style="color:var(--cao)"/>
+        <text y="33" class="nlabel">白马</text>
+      </g>
+      <!-- 延津（曹·渡） -->
+      <g transform="translate(296 164)">
+        <circle r="19" fill="rgba(244,238,221,.86)" stroke="rgba(74,62,46,.30)" stroke-width="1"/>
+        <use href="#ic-ford" x="-13" y="-13" width="26" height="26" style="color:var(--cao)"/>
+        <text x="-28" y="5" class="nlabel" style="text-anchor:end">延津</text>
+      </g>
+      <!-- 阳武（袁·营） -->
+      <g transform="translate(342 220)">
+        <circle r="19" fill="rgba(244,238,221,.86)" stroke="rgba(74,62,46,.30)" stroke-width="1"/>
+        <use href="#ic-camp" x="-13" y="-13" width="26" height="26" style="color:var(--yuan)"/>
+        <text x="-4" y="35" class="nlabel">阳武</text>
+      </g>
+      <!-- 乌巢（袁·屯粮点，当前目标） -->
+      <g transform="translate(470 244)">
+        <circle r="26" fill="rgba(154,59,42,.09)"/>
+        <circle r="21" fill="rgba(244,238,221,.92)" stroke="#9a3b2a" stroke-width="1.8"/>
+        <circle r="25" fill="none" stroke="#9a3b2a" stroke-width="1.4" stroke-dasharray="5 4" opacity=".9"/>
+        <use href="#ic-depot" x="-14" y="-14" width="28" height="28" style="color:var(--yuan)"/>
+        <text x="-8" y="38" class="nlabel">乌巢</text>
+      </g>
+      <!-- 官渡曹营（曹·营） -->
+      <g transform="translate(222 284)">
+        <circle r="19" fill="rgba(244,238,221,.86)" stroke="rgba(74,62,46,.30)" stroke-width="1"/>
+        <use href="#ic-camp" x="-13" y="-13" width="26" height="26" style="color:var(--cao)"/>
+        <text y="43" class="nlabel">官渡曹营</text>
+      </g>
+      <!-- 许都（曹·城） -->
+      <g transform="translate(190 356)">
+        <circle r="19" fill="rgba(244,238,221,.86)" stroke="rgba(74,62,46,.30)" stroke-width="1"/>
+        <use href="#ic-city" x="-13" y="-13" width="26" height="26" style="color:var(--cao)"/>
+        <text y="28" class="nlabel">许都</text>
+      </g>
+    </g>
+
+    <!-- ========== 情报标注 ========== -->
+    <g class="intel-layer">
+      <!-- 实时（实线实色）：乌巢屯粮 -->
+      <g transform="translate(412 288)">
+        <rect width="130" height="22" rx="11" fill="rgba(46,83,100,.10)" stroke="#2e5364" stroke-width="1.2"/>
+        <circle cx="12" cy="11" r="3.2" fill="#2e5364"/>
+        <text x="20" y="15" class="intel-text">屯粮万余车 · 实时</text>
+      </g>
+      <!-- 过期（淡墨虚线 + 日期）：袁绍本营 -->
+      <g>
+        <rect x="220" y="100" width="114" height="22" rx="11" fill="rgba(240,234,218,.62)" stroke="#80725c" stroke-width="1.1" stroke-dasharray="3 3"/>
+        <text x="277" y="115" class="stale-text">袁绍 3 万 · 七月下旬</text>
+      </g>
+    </g>
+
+    <!-- ========== 军令预览：曹洪部 → 乌巢（进攻） ========== -->
+    <g class="preview">
+      <path d="M246.7 280 L438.3 249.1" fill="none" stroke="rgba(46,83,100,.15)" stroke-width="9" stroke-linecap="round"/>
+      <path d="M246.7 280 L438.3 249.1" fill="none" stroke="#2e5364" stroke-width="2.6" stroke-linecap="round" stroke-dasharray="9 6"/>
+      <polygon points="447,247.7 436,254.5 434.4,244.7" fill="#2e5364"/>
+      <g transform="translate(346 281)">
+        <rect x="-41" y="-11" width="82" height="22" rx="11" fill="#2e5364" stroke="#1d3744" stroke-width="1"/>
+        <text y="4" class="pill-text">进攻 · 2 旬</text>
+      </g>
+    </g>
+
+    <!-- ========== 军团：旌旗 + 主将姓氏 + 兵力 ========== -->
+    <g class="armies">
+
+      <!-- 曹操 本营 5,000（官渡曹营，左侧） -->
+      <g transform="translate(186 290)">
+        <ellipse cx="0" cy="1.5" rx="7" ry="2.2" fill="#2a251e" opacity=".22"/>
+        <line x1="0" y1="0" x2="0" y2="-40" stroke="#26221c" stroke-width="1.8" stroke-linecap="round"/>
+        <path d="M1.2 -39.5 L30 -29.5 L1.2 -17.5 Z" fill="#2e5364" stroke="#1d3744" stroke-width="1" stroke-linejoin="round"/>
+        <text x="11.5" y="-24.6" class="flagch">曹</text>
+        <text x="6" y="-44.5" class="benzhu">本营</text>
+        <g><rect class="troop-bg" x="-19" y="5" width="38" height="15" rx="7.5"/><text class="troop" y="16.2">5,000</text></g>
+      </g>
+
+      <!-- 曹洪 8,000（官渡曹营，右侧，已选中） -->
+      <g transform="translate(258 286)">
+        <rect x="-21" y="-46" width="54" height="72" rx="10" fill="rgba(46,83,100,.07)" stroke="#2e5364" stroke-width="1.6" stroke-dasharray="5 4"/>
+        <ellipse cx="0" cy="1.5" rx="7" ry="2.2" fill="#2a251e" opacity=".22"/>
+        <line x1="0" y1="0" x2="0" y2="-40" stroke="#26221c" stroke-width="1.8" stroke-linecap="round"/>
+        <path d="M1.2 -39.5 L30 -29.5 L1.2 -17.5 Z" fill="#2e5364" stroke="#1d3744" stroke-width="1" stroke-linejoin="round"/>
+        <text x="11.5" y="-24.6" class="flagch">曹</text>
+        <g><rect class="troop-bg" x="-19" y="5" width="38" height="15" rx="7.5" style="stroke:#2e5364"/><text class="troop" y="16.2">8,000</text></g>
+      </g>
+
+      <!-- 张郃 12,000（阳武北） -->
+      <g transform="translate(376 192)">
+        <ellipse cx="0" cy="1.5" rx="7" ry="2.2" fill="#2a251e" opacity=".22"/>
+        <line x1="0" y1="0" x2="0" y2="-40" stroke="#26221c" stroke-width="1.8" stroke-linecap="round"/>
+        <path d="M1.2 -39.5 H27.8 V-17.5 H1.2 Z" fill="#9a3b2a" stroke="#6f281c" stroke-width="1" stroke-linejoin="round"/>
+        <text x="14.5" y="-24.6" class="flagch">张</text>
+        <g><rect class="troop-bg" x="-19" y="5" width="38" height="15" rx="7.5"/><text class="troop" y="16.2">12,000</text></g>
+      </g>
+
+      <!-- 高览 8,000（阳武东北） -->
+      <g transform="translate(414 206)">
+        <ellipse cx="0" cy="1.5" rx="7" ry="2.2" fill="#2a251e" opacity=".22"/>
+        <line x1="0" y1="0" x2="0" y2="-40" stroke="#26221c" stroke-width="1.8" stroke-linecap="round"/>
+        <path d="M1.2 -39.5 H27.8 V-17.5 H1.2 Z" fill="#9a3b2a" stroke="#6f281c" stroke-width="1" stroke-linejoin="round"/>
+        <text x="14.5" y="-24.6" class="flagch">高</text>
+        <g><rect class="troop-bg" x="-19" y="5" width="38" height="15" rx="7.5"/><text class="troop" y="16.2">8,000</text></g>
+      </g>
+
+      <!-- 淳于琼 10,000（乌巢，右） -->
+      <g transform="translate(502 250)">
+        <ellipse cx="0" cy="1.5" rx="7" ry="2.2" fill="#2a251e" opacity=".22"/>
+        <line x1="0" y1="0" x2="0" y2="-40" stroke="#26221c" stroke-width="1.8" stroke-linecap="round"/>
+        <path d="M1.2 -39.5 H27.8 V-17.5 H1.2 Z" fill="#9a3b2a" stroke="#6f281c" stroke-width="1" stroke-linejoin="round"/>
+        <text x="14.5" y="-24.6" class="flagch">淳</text>
+        <g><rect class="troop-bg" x="-19" y="5" width="38" height="15" rx="7.5"/><text class="troop" y="16.2">10,000</text></g>
+      </g>
+
+      <!-- 袁绍 30,000（黎阳，过期情报：淡墨虚线旗） -->
+      <g class="stale" transform="translate(336 110)">
+        <line x1="0" y1="0" x2="0" y2="-40" stroke="#80725c" stroke-width="1.6" stroke-linecap="round" stroke-dasharray="3 3"/>
+        <path d="M1.2 -37.5 H27.8 V-15.5 H1.2 Z" fill="rgba(128,114,92,.16)" stroke="#80725c" stroke-width="1.3" stroke-dasharray="3.5 2.5" stroke-linejoin="round"/>
+        <text x="14.5" y="-22.6" class="flagch">袁</text>
+      </g>
+    </g>
+
+    <!-- ========== 图例 ========== -->
+    <g transform="translate(10 286)">
+      <rect width="150" height="94" rx="8" fill="rgba(244,238,220,.88)" stroke="rgba(74,62,46,.30)" stroke-width="1"/>
+      <text x="9" y="15" class="legend-h">图例</text>
+      <!-- 旗形 -->
+      <g transform="translate(9 22)">
+        <line x1="0" y1="14" x2="0" y2="0" stroke="#26221c" stroke-width="1.5"/>
+        <path d="M1 0 L15 4.6 L1 9.4 Z" fill="#2e5364"/>
+        <text x="18" y="9" class="legend-t">曹军</text>
+        <line x1="54" y1="14" x2="54" y2="0" stroke="#26221c" stroke-width="1.5"/>
+        <path d="M55 0 H69 V9.4 H55 Z" fill="#9a3b2a"/>
+        <text x="72" y="9" class="legend-t">袁军</text>
+      </g>
+      <!-- 节点图标 -->
+      <g transform="translate(9 42)">
+        <use href="#ic-city" x="0" y="0" width="15" height="15" style="color:#26221c"/><text x="17" y="12" class="legend-t">城</text>
+        <use href="#ic-camp" x="36" y="0" width="15" height="15" style="color:#26221c"/><text x="53" y="12" class="legend-t">营</text>
+        <use href="#ic-ford" x="72" y="0" width="15" height="15" style="color:#26221c"/><text x="89" y="12" class="legend-t">渡</text>
+        <use href="#ic-depot" x="106" y="0" width="15" height="15" style="color:#26221c"/><text x="123" y="12" class="legend-t">屯</text>
+      </g>
+      <!-- 线型 -->
+      <g transform="translate(9 62)" fill="none">
+        <line x1="0" y1="5" x2="20" y2="5" stroke="#3d3529" stroke-width="1.5" opacity=".7"/><text x="24" y="9" class="legend-t">道路</text>
+        <line x1="58" y1="5" x2="78" y2="5" stroke="#9a3b2a" stroke-width="2.4" stroke-linecap="round" stroke-dasharray="1 6"/><text x="82" y="9" class="legend-t">粮道</text>
+      </g>
+      <g transform="translate(9 77)" fill="none">
+        <line x1="0" y1="4" x2="15" y2="4" stroke="#2e5364" stroke-width="2.4"/><text x="18" y="8" class="legend-t">实时</text>
+        <line x1="48" y1="4" x2="62" y2="4" stroke="#80725c" stroke-width="1.6" stroke-dasharray="3 2.5"/><text x="65" y="8" class="legend-t">过期·标日期</text>
+      </g>
+    </g>
+  </svg>
+
+  <!-- ================= 顶栏：时间 · 军粮 · 未读 · 结束本旬 ================= -->
+  <header class="topbar">
+    <div class="tb-date"><small>建安五年</small>八月 · 上旬</div>
+    <span class="tb-chip">军粮 <b>12,400</b> 斛</span>
+    <span class="tb-chip unread"><i class="tb-dot"></i>未读军情 <b>3</b></span>
+    <button class="btn-end" type="button">结束本旬<i>›</i></button>
+  </header>
+
+  <!-- ================= 右侧抽屉（1/3）：军团 → 目标 → 军令方式并确认 ================= -->
+  <aside class="drawer">
+    <div class="d-head">
+      <div>
+        <div class="d-cap">军令</div>
+        <div class="d-title">曹洪部</div>
+      </div>
+      <div class="steps" aria-label="下令三步：已完成第 1、2 步，正在第 3 步">
+        <span class="done">1</span><i></i><span class="done">2</span><i></i><span class="cur">3</span>
+      </div>
+    </div>
+    <div class="step-txt">点军团 ✓ → 点目标 ✓ → <b>选军令方式并确认</b></div>
+
+    <section class="unit">
+      <svg width="26" height="34" viewBox="0 0 30 40" style="flex:none">
+        <line x1="2" y1="38" x2="2" y2="2" stroke="#26221c" stroke-width="2" stroke-linecap="round"/>
+        <path d="M3 2.5 L29 12 L3 22.5 Z" fill="#2e5364" stroke="#1d3744"/>
+      </svg>
+      <div>
+        <div class="unit-name">曹洪部 <span class="tag-own">曹军</span></div>
+        <div class="unit-stats"><span>兵 <b>8,000</b></span><span>士气 <b>76</b></span><span>随军粮 <b>4 旬</b></span></div>
+      </div>
+    </section>
+
+    <section class="target">
+      <div class="t-row"><span class="t-cap">目标</span><b class="t-name">乌巢</b><span class="t-type">屯粮点 · 袁军</span></div>
+      <div class="t-sub">守将 淳于琼 · 守军约 10,000 · 积粟万余车</div>
+      <div class="t-intel">情报实时 · 许攸来投（八月上旬）</div>
+    </section>
+
+    <div class="ord-cap">军令方式</div>
+    <div class="orders">
+      <button class="ord on" type="button">进攻</button>
+      <button class="ord" type="button">固守</button>
+      <button class="ord" type="button">转进</button>
+      <button class="ord" type="button">赴援</button>
+      <button class="ord" type="button">撤退</button>
+    </div>
+
+    <div class="estimate">
+      <div><span>预计旬数</span><b>2 旬</b></div>
+      <div><span>送达时间</span><b>八月中旬</b></div>
+      <div><span>粮食</span><b class="ok">够 · 耗 2 / 4 旬</b></div>
+    </div>
+
+    <button class="confirm" type="button">确认下达军令</button>
+    <div class="d-note">送达后：中旬行军 → 下旬接战；同节点军令当旬送达</div>
+  </aside>
+
+  <svg class="grain" aria-hidden="true"><filter id="g"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .32  0 0 0 0 .27  0 0 0 0 .18  0 0 0 .09 0"/></filter><rect width="100%" height="100%" filter="url(#g)"/></svg>
+</div>
+</body>
+</html>
