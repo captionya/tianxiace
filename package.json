@@ -7,6 +7,7 @@
   "scripts": {
     "check": "node tools/check_core.mjs && node tools/check_app.mjs",
     "check:core": "node tools/check_core.mjs",
+    "check:t2": "node tools/check_t2.mjs",
     "check:app": "node tools/check_app.mjs"
   }
 }
