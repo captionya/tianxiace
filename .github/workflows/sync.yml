@@ -1,0 +1,34 @@
+name: sync-from-zip
+
+on:
+  push:
+    paths:
+      - '.github/workflows/sync.yml'
+
+permissions:
+  contents: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Download snapshot
+        run: |
+          curl -fsSL --retry 3 -o /tmp/snap.zip "https://aka.doubaocdn.com/s/Ln9q2HlriZ"
+          ls -l /tmp/snap.zip
+          unzip -q -o /tmp/snap.zip -d /tmp/snap
+          ls /tmp/snap
+      - name: Overlay files
+        run: |
+          cp -a /tmp/snap/. .
+          rm -f .github/workflows/sync.yml
+      - name: Commit and push
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "v1.1.6：T4（战斗 R6 / 五反应 R3 / 归罪 R7 / 情报与忠诚显示 R8）+ T3 口径修订（不操作必败、攻击令不过期）+ 可玩 Demo"
+          git push origin HEAD:main
