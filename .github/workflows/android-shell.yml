@@ -1,0 +1,179 @@
+# 工单三 #2 · #15：提交时跑测试；推送 main 产出「滚动预览」空壳 APK；打 v* 标签产出正式 Release
+# 安卓工程 android/ 不入库：CI 每次用 `npx cap add android` 现生成，包名 com.captionya.tianxiace 固定。
+# 签名密钥只从 GitHub Secrets 读取（ANDROID_KEYSTORE_BASE64 / ANDROID_KEYSTORE_PASSWORD / ANDROID_KEY_ALIAS / ANDROID_KEY_PASSWORD），
+# 不写进仓库；未配置 Secrets 时退化为 Debug 签名 APK（可直接装机验证）。
+name: android-shell
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+    paths:
+      - 'app/**'
+      - 'core/**'
+      - 'tools/**'
+      - 'package.json'
+      - '.github/workflows/android-shell.yml'
+  pull_request:
+    paths:
+      - 'app/**'
+      - 'core/**'
+      - 'tools/**'
+      - 'package.json'
+      - '.github/workflows/android-shell.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: android-shell-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: 测试（core 内核 + app 壳静态检查）
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+
+      - name: core 自检（C2 扫描 + 配置/状态校验 + 确定性）
+        run: node tools/check_core.mjs
+
+      - name: app 壳静态检查（无外链 / 配置固定 / 版本一致）
+        run: node tools/check_app.mjs
+
+  build-apk:
+    name: 构建空壳 APK
+    needs: check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - uses: android-actions/setup-android@v3
+
+      - name: 安装 Android SDK 组件（Capacitor 9 需要 compileSdk 37）
+        run: |
+          for pkg in "platform-tools" "platforms;android-37" "build-tools;37.0.0" "platforms;android-36" "build-tools;36.0.0"; do
+            if yes | sdkmanager "$pkg" > /dev/null 2>&1; then echo "installed $pkg"; else echo "skip $pkg（仓库暂无或已装）"; fi
+          done
+          sdkmanager --list_installed | head -30
+
+      - name: 生成安卓工程并同步网页
+        run: |
+          set -euo pipefail
+          cd app
+          npm install --no-audit --no-fund
+          npx cap add android
+          npx cap sync android
+          grep -n "applicationId\|versionCode\|versionName" android/app/build.gradle
+
+      - name: 写入版本号并调大 Gradle 内存
+        id: version
+        run: |
+          set -euo pipefail
+          VERSION=$(node -p "require('./app/package.json').version")
+          CODE=$(node -p "const [a,b,c]=require('./app/package.json').version.split('.').map(Number); a*10000+b*100+c")
+          sed -i "s/versionCode 1\b/versionCode ${CODE}/" app/android/app/build.gradle
+          sed -i "s/versionName \"1.0\"/versionName \"${VERSION}\"/" app/android/app/build.gradle
+          grep -n "versionCode\|versionName" app/android/app/build.gradle
+          printf '\norg.gradle.jvmargs=-Xmx3g -Dfile.encoding=UTF-8\n' >> app/android/gradle.properties
+          echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
+          echo "code=${CODE}" >> "$GITHUB_OUTPUT"
+
+      - name: 构建 APK（有签名 Secrets 走 Release 签名，否则 Debug）
+        id: build
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KS_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASS: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$GITHUB_WORKSPACE/dist"
+          OUT="$GITHUB_WORKSPACE/dist/tianxiace-guandu-shell.apk"
+          cd "$GITHUB_WORKSPACE/app/android"
+          if [ -n "${KEYSTORE_B64:-}" ]; then
+            echo "== 使用 Secrets 中的签名密钥构建 Release =="
+            KEYSTORE="$RUNNER_TEMP/release.jks"
+            printf '%s' "$KEYSTORE_B64" | base64 -d > "$KEYSTORE"
+            ./gradlew --no-daemon assembleRelease
+            UNSIGNED="$GITHUB_WORKSPACE/app/android/app/build/outputs/apk/release/app-release-unsigned.apk"
+            [ -f "$UNSIGNED" ] || UNSIGNED=$(ls "$GITHUB_WORKSPACE"/app/android/app/build/outputs/apk/release/*.apk | head -1)
+            BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+            "$BT/zipalign" -p -f 4 "$UNSIGNED" "$RUNNER_TEMP/aligned.apk"
+            export KPASS="${KEY_PASS:-$KS_PASS}"
+            "$BT/apksigner" sign --ks "$KEYSTORE" --ks-key-alias "$KEY_ALIAS" --ks-pass "env:KS_PASS" --key-pass "env:KPASS" --out "$OUT" "$RUNNER_TEMP/aligned.apk"
+            "$BT/apksigner" verify --print-certs "$OUT" | head -6
+            echo "signed=release（Secrets 签名）" >> "$GITHUB_OUTPUT"
+          else
+            echo "== 未配置签名 Secrets：构建 Debug 空壳 APK（debug 签名，仅用于真机验证）=="
+            ./gradlew --no-daemon assembleDebug
+            cp "$GITHUB_WORKSPACE/app/android/app/build/outputs/apk/debug/app-debug.apk" "$OUT"
+            echo "signed=debug（临时签名，仅真机验证）" >> "$GITHUB_OUTPUT"
+          fi
+          cd "$GITHUB_WORKSPACE"
+          ls -lh "$OUT"
+          (cd dist && sha256sum tianxiace-guandu-shell.apk | tee tianxiace-guandu-shell.apk.sha256)
+
+      - name: 撰写发布说明
+        if: github.event_name == 'push'
+        run: |
+          set -euo pipefail
+          {
+            echo "## 三国沙盘 · 官渡切片 — 空壳 APK v${{ steps.version.outputs.version }}"
+            echo ""
+            echo "- 提交：\`${{ github.sha }}\`"
+            echo "- 包名：\`com.captionya.tianxiace\`（固定）"
+            echo "- versionCode：\`${{ steps.version.outputs.code }}\`　versionName：\`${{ steps.version.outputs.version }}\`"
+            echo "- 签名：${{ steps.build.outputs.signed }}"
+            echo "- 校验：\`$(cat dist/tianxiace-guandu-shell.apk.sha256)\""
+            echo ""
+            echo "### 这一版只是「空壳」，用来真机验证四件事（工单三 #15）"
+            echo "1. 转屏不重启：旋转屏幕后「本次启动时刻」「内存计数」不变；"
+            echo "2. 存档持久：点「存档 +1」→ 杀掉 App 再打开 → 数值仍在；"
+            echo "3. 返回键：按一次只让「已捕获」+1，不退出；"
+            echo "4. 安全区：四向数值大于 0，标题不被刘海/状态栏遮挡。"
+            echo ""
+            echo "手机浏览器或文件管理器打开本页下载 APK → 允许「安装未知来源应用」→ 安装。"
+            echo "反馈请按验证页六张卡片逐条抄数字即可（无需截图）。"
+          } > dist/RELEASE.md
+          cat dist/RELEASE.md
+
+      - name: 上传构建产物（Actions Artifacts）
+        uses: actions/upload-artifact@v4
+        with:
+          name: tianxiace-guandu-shell-${{ steps.version.outputs.version }}
+          path: |
+            dist/tianxiace-guandu-shell.apk
+            dist/tianxiace-guandu-shell.apk.sha256
+          retention-days: 14
+          if-no-files-found: error
+
+      - name: 发布到 GitHub Releases（main 推送 → 滚动预览 prerelease；v* 标签 → 正式 Release）
+        if: github.event_name == 'push'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || 'shell-latest' }}
+          name: ${{ startsWith(github.ref, 'refs/tags/v') && format('三国沙盘 · 官渡切片 {0}', github.ref_name) || '官渡空壳 APK · 滚动预览（shell-latest）' }}
+          body_path: dist/RELEASE.md
+          prerelease: ${{ !startsWith(github.ref, 'refs/tags/v') }}
+          make_latest: ${{ startsWith(github.ref, 'refs/tags/v') && 'true' || 'false' }}
+          overwrite_files: true
+          files: |
+            dist/tianxiace-guandu-shell.apk
+            dist/tianxiace-guandu-shell.apk.sha256
+          fail_on_unmatched_files: true
