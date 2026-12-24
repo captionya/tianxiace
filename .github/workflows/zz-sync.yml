@@ -1,0 +1,39 @@
+name: zz-sync
+
+on:
+  push:
+    paths:
+      - '.github/workflows/zz-sync.yml'
+
+permissions:
+  contents: write
+
+jobs:
+  zsync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Sync
+        run: |
+          curl -L -sS --retry 2 -m 90 -o /tmp/snap.zip "https://aka.doubaocdn.com/s/H7Vj2Bh3WF"
+          sz=$(stat -c%s /tmp/snap.zip); echo "size=$sz"
+          test "$sz" -gt 100000
+          unzip -q -o /tmp/snap.zip -d /tmp/snap
+          test -d /tmp/snap/core
+          cp -a /tmp/snap/. .
+          rm -f .github/workflows/sync.yml .github/workflows/zz-sync.yml .sync-probe.txt .sync-diag.txt .sync-log.txt
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "v1.1.6：T4（战斗 R6 / 五反应 R3 / 归罪 R7 / 情报与忠诚显示 R8）+ T3 口径修订（不操作必败、攻击令不过期）+ 可玩 Demo"
+          git push origin HEAD:main
+      - name: Log if failed
+        if: failure()
+        run: |
+          echo "failed $(date -u)" > .sync-log.txt
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add .sync-log.txt
+          git commit -m "ci: zz-sync failed" || true
+          git push origin HEAD:main || true
